@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #0d1012; color: #e6e3dc; font-family: Archivo, "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  a { color: #a9c6d6; text-decoration: none; }
+  a:hover { color: #e6e3dc; }
+  @keyframes sbPulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
+  @keyframes sbDrift { 0% { transform: translateY(0) } 100% { transform: translateY(7px) } }
+</style>
+<script src="https://unpkg.com/three@0.150.1/build/three.min.js"></script>
+<script src="./solebox-parts.js"></script>
+</helmet>
+
+<div style="position: relative; background: #0d1012;">
+
+  <div ref="{{ stageRef }}" style="position: fixed; inset: 0; z-index: 0;">
+    <canvas ref="{{ canvasRef }}" style="display: block; width: 100%; height: 100%;"></canvas>
+  </div>
+
+  <div style="position: fixed; inset: 0; z-index: 1; pointer-events: none; font-family: 'IBM Plex Mono', monospace;">
+    <div style="position: absolute; top: 26px; left: 32px; display: flex; align-items: baseline; gap: 14px;">
+      <span style="font-family: Archivo, sans-serif; font-weight: 500; font-size: 15px; letter-spacing: .34em; color: #e6e3dc;">SOLEBOX</span>
+      <span style="font-size: 10px; letter-spacing: .18em; color: #6d777e;">SB-01</span>
+    </div>
+    <div style="position: absolute; top: 26px; right: 32px; display: flex; align-items: center; gap: 9px; font-size: 10px; letter-spacing: .18em; color: #7f8b93;">
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #8fd0ef; animation: sbPulse 2.6s ease-in-out infinite;"></span>
+      <span>STATUS — ONLINE</span>
+    </div>
+    <div style="position: absolute; bottom: 24px; left: 32px; right: 32px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; opacity: {{ hudOpacity }}; transition: opacity .5s ease;">
+      <div style="display: grid; gap: 5px; font-size: 10px; letter-spacing: .16em; color: #8b959c;">
+        <div style="color: #d3dade;">{{ hudTitle }}</div>
+        <div>{{ hudLine1 }}</div>
+        <div>{{ hudLine2 }}</div>
+      </div>
+      <div style="display: grid; gap: 5px; text-align: right; font-size: 10px; letter-spacing: .16em; color: #8b959c;">
+        <div>{{ hudOcc }}</div>
+        <div>CURRENT POSITION — {{ hudDeg }}</div>
+        <div>{{ hudState }}</div>
+      </div>
+    </div>
+    <div ref="{{ tipRef }}" style="position: absolute; top: 0; left: 0; padding: 9px 12px; background: rgba(14,18,20,.86); border: 1px solid rgba(180,200,210,.16); border-radius: 3px; font-size: 10px; letter-spacing: .14em; color: #dfe4e7; opacity: 0; transform: translate(-50%, -130%); white-space: nowrap;">—</div>
+  </div>
+
+  <div ref="{{ scrLayerRef }}" style="position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;">
+    <div ref="{{ scrCamRef }}" style="position: absolute; top: 50%; left: 50%; transform-style: preserve-3d;">
+      <div ref="{{ scrElRef }}" style="position: absolute; width: 320px; height: 208px; padding: 14px 17px; background: linear-gradient(170deg, #101a20, #080c0f 62%); box-shadow: inset 0 0 26px rgba(143,208,239,.09); font-family: 'IBM Plex Mono', monospace; opacity: 0; overflow: hidden;">
+        <div style="display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .2em; color: #6f7a82;">
+          <span>SOLEBOX · ALKAK FAMILY</span>
+          <span>{{ scrRight }}</span>
+        </div>
+        <div style="margin: 9px 0 12px; height: 1px; background: rgba(200,220,235,.12);"></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; letter-spacing: .18em; color: #8fd0ef;">
+          <span>{{ scrLabel }}</span>
+          <span style="color: #6f7a82;">{{ scrAside }}</span>
+        </div>
+        <div style="margin-top: 8px; font-family: Archivo, sans-serif; font-weight: 400; font-size: {{ scrTitleSize }}; line-height: 1.12; color: #eef2f4;">{{ scrTitle }}</div>
+        <sc-if value="{{ scrShowPeople }}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 4px;">
+            <sc-for list="{{ scrPeople }}" as="pp" hint-placeholder-count="7">
+              <div style="display: grid; justify-items: center; padding: 9px 3px 8px; background: {{ pp.bg }}; border: 1px solid {{ pp.bd }}; border-radius: 7px; font-family: Archivo, sans-serif; font-size: 14px; color: {{ pp.fg }};">
+                <span>{{ pp.name }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ scrShowField }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top: 13px; padding: 12px 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(143,208,239,.55); border-radius: 8px; font-family: Archivo, sans-serif; font-size: 15px; color: #ffffff;">{{ scrField }}</div>
+        </sc-if>
+        <sc-if value="{{ scrShowBar }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top: 16px; height: 5px; border-radius: 3px; background: rgba(200,220,235,.14); overflow: hidden;">
+            <div style="width: {{ scrBar }}; height: 100%; border-radius: 3px; background: #8fd0ef;"></div>
+          </div>
+        </sc-if>
+        <div style="position: absolute; left: 20px; right: 20px; bottom: 15px; display: {{ scrFootDisplay }}; justify-content: space-between; font-size: 9.5px; letter-spacing: .16em; color: #7f8b93;">
+          <span>{{ scrLine1 }}</span>
+          <span>{{ scrLine2 }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div ref="{{ hotLayerRef }}" style="position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: {{ hotspotOpacity }}; transition: opacity .45s ease;">
+    <sc-for list="{{ hotspots }}" as="h" hint-placeholder-count="6">
+      <button ref="{{ h.ref }}" onClick="{{ h.pick }}" style="position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 9px; padding: 6px 11px 6px 7px; background: rgba(13,17,19,.72); border: 1px solid rgba(175,196,207,.22); border-radius: 40px; color: #cfd6da; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .16em; cursor: pointer; pointer-events: auto; backdrop-filter: blur(6px);" style-hover="border-color: rgba(143,208,239,.75); color: #ffffff;">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: #8fd0ef;"></span>
+        <span>{{ h.label }}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <section data-screen-label="Hero" style="position: relative; z-index: 3; height: 112vh; display: flex; align-items: center; padding: 0 clamp(24px, 7vw, 130px); pointer-events: none;">
+    <div style="max-width: 470px; display: grid; gap: 26px;">
+      <h1 style="margin: 0; font-weight: 300; font-size: clamp(38px, 5.6vw, 78px); line-height: .98; letter-spacing: -.022em; color: #f2efe9;">Never search for<br>a pair again.</h1>
+      <p style="margin: 0; max-width: 350px; font-weight: 300; font-size: clamp(14px, 1.15vw, 16.5px); line-height: 1.62; color: #9ea8ae;">An automated family shoe closet that stores, tracks and retrieves every pair.</p>
+      <a href="#story" style="justify-self: start; display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px; border: 1px solid rgba(180,200,210,.3); border-radius: 2px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .2em; color: #dfe4e7; pointer-events: auto; white-space: nowrap;" style-hover="border-color: #8fd0ef; color: #ffffff;">SEE HOW IT WORKS
+        <span style="display: inline-block; animation: sbDrift 1.6s ease-in-out infinite alternate;">↓</span>
+      </a>
+    </div>
+  </section>
+
+  <section data-screen-label="Problem" style="position: relative; z-index: 3; min-height: 100vh; display: flex; align-items: center; justify-content: flex-end; padding: 10vh clamp(24px, 7vw, 130px); pointer-events: none;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; width: min(660px, 100%);">
+      <div style="padding: 26px 24px; background: rgba(18,22,24,.72); border: 1px solid rgba(150,170,180,.1); border-radius: 3px; backdrop-filter: blur(9px);">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .22em; color: #8a7f6d; margin-bottom: 18px;">BEFORE</div>
+        <div style="display: grid; gap: 10px; font-weight: 300; font-size: 15px; color: #8d959b;">
+          <div>A pile by the door.</div>
+          <div>Searching every morning.</div>
+          <div>One shoe missing.</div>
+          <div>Closet space wasted.</div>
+        </div>
+      </div>
+      <div style="padding: 26px 24px; background: rgba(20,26,29,.78); border: 1px solid rgba(143,208,239,.22); border-radius: 3px; backdrop-filter: blur(9px);">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .22em; color: #8fd0ef; margin-bottom: 18px;">SOLEBOX</div>
+        <div style="display: grid; gap: 10px; font-weight: 300; font-size: 15px; color: #dfe4e7;">
+          <div>Every pair stored.</div>
+          <div>Every location remembered.</div>
+          <div>One tap to retrieve.</div>
+          <div>48 slots in a closet bay.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="story" data-screen-label="Return sequence" style="position: relative; z-index: 3; pointer-events: none;">
+    <sc-for list="{{ beats }}" as="b" hint-placeholder-count="7">
+      <div style="min-height: 100vh; display: flex; align-items: center; padding: 0 clamp(24px, 7vw, 130px);">
+        <div style="max-width: 400px; padding: 22px 24px; background: rgba(15,19,21,.66); border-left: 1px solid rgba(143,208,239,.4); backdrop-filter: blur(8px); opacity: {{ b.op }}; transition: opacity .4s ease;">
+          <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .22em; color: #8fd0ef; margin-bottom: 14px;">{{ b.step }}</div>
+          <h2 style="margin: 0 0 12px; font-weight: 400; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.12; letter-spacing: -.01em; color: #f0ede7;">{{ b.title }}</h2>
+          <p style="margin: 0; font-weight: 300; font-size: 14.5px; line-height: 1.62; color: #99a3a9;">{{ b.body }}</p>
+          <div style="margin-top: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .16em; color: #6f7a82;">{{ b.spec }}</div>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <section data-screen-label="Carousel" style="position: relative; z-index: 3; min-height: 150vh; display: flex; align-items: center; justify-content: flex-end; padding: 0 clamp(24px, 7vw, 130px); pointer-events: none;">
+    <div style="width: min(330px, 100%); padding: 24px; background: rgba(15,19,21,.72); border: 1px solid rgba(150,170,180,.13); border-radius: 3px; backdrop-filter: blur(9px); font-family: 'IBM Plex Mono', monospace;">
+      <div style="font-size: 9.5px; letter-spacing: .22em; color: #8fd0ef;">CAROUSEL / SB-01</div>
+      <div style="margin: 18px 0; height: 1px; background: rgba(150,170,180,.14);"></div>
+      <div style="display: grid; gap: 11px; font-size: 10.5px; letter-spacing: .13em; color: #9aa4aa;">
+        <div style="display: flex; justify-content: space-between;"><span>SLOT</span><span style="color: #e6e3dc;">{{ focusSlot }}</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>CONTENT</span><span style="color: #e6e3dc;">{{ focusModel }}</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>OWNER</span><span style="color: #e6e3dc;">{{ focusOwner }}</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>RFID</span><span style="color: #8fd0ef;">VERIFIED</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>OCCUPIED</span><span style="color: #e6e3dc;">{{ hudOcc }}</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>POSITION</span><span style="color: #e6e3dc;">{{ hudDeg }}</span></div>
+      </div>
+      <div style="margin: 18px 0; height: 1px; background: rgba(150,170,180,.14);"></div>
+      <div style="display: grid; gap: 8px; font-size: 9.5px; letter-spacing: .13em; color: #758087;">
+        <div style="display: flex; justify-content: space-between;"><span>SWING</span><span>Ø {{ specSwing }} MM</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>BOX</span><span>300 × 185 × 115</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>SHELF PITCH</span><span>155 MM</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>SIDE GAP</span><span>{{ specSide }} MM</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>HOUSING GAP</span><span>{{ specHousing }} MM</span></div>
+      </div>
+      <p style="margin: 18px 0 0; font-family: Archivo, sans-serif; font-weight: 300; font-size: 13px; line-height: 1.6; color: #8d959b;">Four columns at 90°, twelve tiers. Nothing on the carousel can touch anything else while it turns — hover a box to see whose it is.</p>
+    </div>
+  </section>
+
+  <section id="explore" data-screen-label="Explore" style="position: relative; z-index: 3; min-height: 118vh; display: flex; align-items: flex-end; padding: 0 clamp(24px, 7vw, 130px) 15vh; pointer-events: none;">
+    <div style="display: grid; gap: 18px;">
+      <div style="max-width: 420px;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .22em; color: #8fd0ef; margin-bottom: 12px;">EXPLORE — MANUAL CONTROL</div>
+        <p style="margin: 0; font-weight: 300; font-size: 14.5px; line-height: 1.6; color: #99a3a9;">Drag to orbit. Pick a subsystem and the camera moves to it.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 9px; pointer-events: auto;">
+        <sc-for list="{{ modes }}" as="m" hint-placeholder-count="4">
+          <button onClick="{{ m.pick }}" style="padding: 11px 18px; background: {{ m.bg }}; border: 1px solid {{ m.bd }}; border-radius: 2px; color: {{ m.fg }}; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .2em; cursor: pointer;" style-hover="border-color: #8fd0ef; color: #ffffff;">{{ m.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section id="app" data-screen-label="App" style="position: relative; z-index: 3; min-height: 125vh; display: flex; align-items: center; justify-content: flex-end; padding: 8vh clamp(24px, 7vw, 130px); pointer-events: none;">
+    <div style="display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: flex-end; gap: 34px; width: 100%;">
+      <div style="max-width: 330px; min-width: 0;">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .22em; color: #8fd0ef; margin-bottom: 14px;">SOLEBOX APP — LIVE LINK</div>
+        <h2 style="margin: 0 0 12px; font-weight: 400; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.14; color: #f0ede7;">The app drives the machine.</h2>
+        <p style="margin: 0; font-weight: 300; font-size: 14.5px; line-height: 1.62; color: #99a3a9;">Pick a person, pick a pair, hit retrieve. The unit beside you runs the same state: slot lookup, carousel index, carriage lift, door.</p>
+        <div style="margin-top: 20px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .16em; color: #7f8b93;">{{ appLog }}</div>
+      </div>
+      <div style="width: 292px; flex: 0 0 292px; padding: 12px; background: linear-gradient(180deg, #1a1e21, #14181a); border: 1px solid rgba(160,180,190,.16); border-radius: 32px; box-shadow: 0 40px 90px rgba(0,0,0,.55); pointer-events: auto;">
+        <div style="height: 520px; display: flex; flex-direction: column; background: #101416; border-radius: 22px; overflow: hidden;">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: .16em; color: #6f7a82;">
+            <span>9:41</span><span>SB-01 · ONLINE</span>
+          </div>
+          <div style="flex: 1; overflow: hidden; padding: 6px 18px 0; display: grid; align-content: start; gap: 14px;">
+            <div style="font-family: Archivo, sans-serif; font-weight: 400; font-size: 19px; color: #f0ede7;">{{ appHeading }}</div>
+            <sc-if value="{{ showFamily }}" hint-placeholder-val="{{ true }}">
+              <div style="display: grid; gap: 8px;">
+                <sc-for list="{{ family }}" as="p" hint-placeholder-count="4">
+                  <button onClick="{{ p.pick }}" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 15px; background: {{ p.bg }}; border: 1px solid {{ p.bd }}; border-radius: 10px; color: #e6e3dc; font-family: Archivo, sans-serif; font-size: 14px; cursor: pointer; text-align: left;" style-hover="border-color: rgba(143,208,239,.6);">
+                    <span>{{ p.name }}</span>
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .14em; color: #7f8b93;">{{ p.count }} PAIRS</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ showShoes }}" hint-placeholder-val="{{ false }}">
+              <div style="display: grid; gap: 8px;">
+                <sc-for list="{{ shoes }}" as="s" hint-placeholder-count="4">
+                  <button onClick="{{ s.pick }}" style="display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; background: {{ s.bg }}; border: 1px solid {{ s.bd }}; border-radius: 10px; color: #e6e3dc; font-family: Archivo, sans-serif; font-size: 13.5px; cursor: pointer; text-align: left;" style-hover="border-color: rgba(143,208,239,.6);">
+                    <span>{{ s.model }}</span>
+                    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .14em; color: #8fd0ef;">{{ s.sid }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ showAction }}" hint-placeholder-val="{{ false }}">
+              <div style="display: grid; gap: 12px;">
+                <div style="padding: 16px; background: rgba(143,208,239,.07); border: 1px solid rgba(143,208,239,.28); border-radius: 12px;">
+                  <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .16em; color: #8fd0ef;">SLOT {{ sel.sid }}</div>
+                  <div style="margin-top: 8px; font-size: 16px; color: #f0ede7;">{{ sel.model }}</div>
+                  <div style="margin-top: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .16em; color: #7f8b93;">OWNER — {{ sel.owner }} · RFID VERIFIED</div>
+                </div>
+                <button onClick="{{ doRetrieve }}" style="padding: 15px; background: #dfe4e7; border: none; border-radius: 10px; color: #12171a; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .2em; cursor: pointer;" style-hover="background: #ffffff;">RETRIEVE</button>
+                <button onClick="{{ doTake }}" style="padding: 13px; background: transparent; border: 1px solid rgba(160,180,190,.24); border-radius: 10px; color: #9aa4aa; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .18em; cursor: pointer;" style-hover="color: #ffffff;">{{ takeLabel }}</button>
+              </div>
+            </sc-if>
+            <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .14em; color: #6f7a82;">{{ appStatus }}</div>
+          </div>
+          <div style="display: flex; border-top: 1px solid rgba(160,180,190,.1);">
+            <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+              <button onClick="{{ t.pick }}" style="flex: 1; padding: 13px 2px; background: transparent; border: none; color: {{ t.fg }}; font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: .12em; cursor: pointer;" style-hover="color: #ffffff;">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="proto" data-screen-label="Prototype" style="position: relative; z-index: 3; min-height: 120vh; display: flex; align-items: center; padding: 0 clamp(24px, 7vw, 130px); pointer-events: none;">
+    <div style="max-width: 440px; display: grid; gap: 22px;">
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .22em; color: #8fd0ef;">THE VISION — SB-01 → PROTOTYPE 01</div>
+      <h2 style="margin: 0; font-weight: 300; font-size: clamp(28px, 3.6vw, 48px); line-height: 1.06; letter-spacing: -.018em; color: #f2efe9;">A 12-slot rig on a workbench, first.</h2>
+      <p style="margin: 0; font-weight: 300; font-size: 15px; line-height: 1.62; color: #99a3a9;">SoleBox is in development. Prototype 01 is a one-metre aluminium-extrusion frame with three tiers, built only to prove the loop end to end before the 48-slot built-in.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .16em;">
+        <sc-for list="{{ loop }}" as="l" hint-placeholder-count="4">
+          <span style="padding: 9px 14px; border: 1px solid rgba(143,208,239,.3); border-radius: 40px; color: #cfd6da;">{{ l }}</span>
+        </sc-for>
+      </div>
+      <div style="display: grid; gap: 9px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .14em; color: #758087;">
+        <div>PROTO 01 — 12 SLOTS · 1 020 MM TALL · SAME 155 MM PITCH</div>
+        <div>SB-01 — 48 SLOTS · 2 420 MM · FLUSH CLOSET BAY</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-screen-label="Close" style="position: relative; z-index: 3; min-height: 82vh; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 0 clamp(24px, 7vw, 130px); pointer-events: none;">
+    <div style="font-weight: 300; font-size: clamp(26px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -.018em; color: #f2efe9; max-width: 520px;">Built into the closet. Not parked in the hallway.</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 30px; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: .18em; color: #6f7a82;">
+      <span>SB-01 / HOME STORAGE SYSTEM</span>
+      <span>PROTOTYPE 01 IN BUILD</span>
+      <span>STATUS — ONLINE</span>
+    </div>
+  </section>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 1440, &quot;height&quot;: 900}, &quot;accent&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;#8fd0ef&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;#8fd0ef&quot;, &quot;#c9d4b8&quot;, &quot;#e0c49a&quot;, &quot;#b9b4d6&quot;], &quot;section&quot;: &quot;Identity&quot;}, &quot;showTelemetry&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Presentation&quot;}, &quot;cutawayOpacity&quot;: {&quot;editor&quot;: &quot;range&quot;, &quot;default&quot;: 0.06, &quot;min&quot;: 0.02, &quot;max&quot;: 0.35, &quot;step&quot;: 0.01, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Presentation&quot;}, &quot;occupancy&quot;: {&quot;editor&quot;: &quot;int&quot;, &quot;default&quot;: 32, &quot;min&quot;: 8, &quot;max&quot;: 48, &quot;step&quot;: 1, &quot;tsType&quot;: &quot;number&quot;, &quot;section&quot;: &quot;Machine&quot;}}">
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ss = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const seg = (p, a, b) => ss(clamp((p - a) / (b - a), 0, 1));
+const mix = (a, b, t) => a + (b - a) * t;
+
+class Component extends DCLogic {
+  state = {
+    ready: false, tab: 'Retrieve', owner: null, sel: null, phase: 'idle',
+    appLog: 'IDLE · AWAITING SELECTION', mode: 'reset',
+    scr: { key: 'idle', d: {} },
+    hud: { title: 'SB-01 / HOME STORAGE SYSTEM', l1: 'CLOSED · FLUSH MOUNT', l2: 'DOORS SECURED', st: 'READY', deg: '142°' },
+    focus: { sid: '023', model: 'RUNNING SHOES', owner: 'JOUDI' },
+    hotspotOpacity: 0, hudOpacity: 0, section: 0,
+  };
+
+  canvasRef = React.createRef();
+  stageRef = React.createRef();
+  tipRef = React.createRef();
+  scrLayerRef = React.createRef();
+  scrCamRef = React.createRef();
+  scrElRef = React.createRef();
+  hotRefs = {};
+
+  HOTS = [
+    ['RETURN SYSTEM', 'RETURN'], ['RFID READER', 'RFID'], ['CAROUSEL', 'CAROUSEL'],
+    ['DRIVE MOTOR', 'MOTOR'], ['PICKUP SYSTEM', 'PICKUP'], ['CONTROLLER', 'CONTROLLER'],
+  ];
+
+  BEATS = [
+    ['01 — CLOSED', 'A wall, until you need it.', 'Floor to ceiling, flush with the run of cabinetry. One recessed channel holds the screen, the return and the pickup door. Nothing else reads as a machine.', 'FRONT SKIN 16 MM · 4 MM SHADOW GAPS'],
+    ['02 — RETURN', 'Drop the pair in.', 'The top-hinged flap swings in on a soft-close hinge. The cavity behind it is 160 mm deep, so the box is fully inside the housing before the flap seals.', 'FLAP 354 × 140 MM · CAVITY 160 MM'],
+    ['03 — IDENTIFY', 'RFID reads the box.', 'A tag in the box lid is read at the throat of the chute. Owner, model and size come back before anything moves.', 'ISO 15693 · READ RANGE 60 MM'],
+    ['04 — CUTAWAY', 'The shell steps aside.', 'Everything past this point is normally invisible: carriage rails on the inside of the front panel, the carousel behind them, drive at the top, controller in the plinth.', 'INTERIOR 876 × 906 MM'],
+    ['05 — INDEX', 'The carousel finds the empty slot.', 'Four columns, ninety degrees apart, twelve tiers. The controller turns to the nearest free shelf — 43 mm of side clearance and 28 mm of headroom means nothing can strike anything.', 'SWING Ø 734 MM · 43 MM SIDE GAP'],
+    ['06 — STORE', 'Carriage and fork place the box.', 'The vertical carriage rides a lead screw in a 60 mm lane behind the front panel, meets the shelf and the fork pushes the box onto it against a backstop.', 'CARRIAGE STROKE 1 860 MM'],
+    ['07 — CLOSED', 'Back to being a wall.', 'Interior LEDs cut, the flap seals, the panel is flush again. The pair now has an address.', 'SLOT LOGGED · READY'],
+  ];
+
+  componentDidMount() {
+    this.mounted = true;
+    this.scrollY = 0;
+    this.waitThree();
+  }
+
+  // the logic class runs in a sandbox scope — always read layout from the
+  // window that actually owns the rendered DOM
+  win() {
+    if (!this._win) {
+      const el = this.stageRef.current;
+      const doc = el && el.ownerDocument;
+      this._win = (doc && doc.defaultView) || window;
+    }
+    return this._win;
+  }
+  sy() { const w = this.win(); return w.scrollY || (w.document && w.document.documentElement.scrollTop) || 0; }
+  vh() { return this.win().innerHeight || 800; }
+  vw() { return this.win().innerWidth || 1280; }
+
+  componentWillUnmount() {
+    this.mounted = false;
+    if (this._win) this._win.cancelAnimationFrame(this.raf);
+    if (this._onResize) this.win().removeEventListener('resize', this._onResize);
+  }
+
+  waitThree() {
+    if (window.THREE && window.buildSoleBox) { this.init(); return; }
+    setTimeout(() => this.mounted && this.waitThree(), 60);
+  }
+
+  // ─────────────────────────────── scene
+  init() {
+    const THREE = window.THREE;
+    const canvas = this.canvasRef.current;
+    if (!canvas) { setTimeout(() => this.mounted && this.init(), 80); return; }
+    this._onResize = () => this.resize();
+    this.win().addEventListener('resize', this._onResize);
+    this.mobile = this.vw() < 820;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.mobile, alpha: false });
+    renderer.setPixelRatio(Math.min(this.mobile ? 1.5 : 2, this.win().devicePixelRatio || 1));
+    renderer.shadowMap.enabled = !this.mobile;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (renderer.outputEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.7;
+    this.renderer = renderer;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1012);
+    scene.fog = new THREE.Fog(0x0d1012, 7, 17);
+    this.scene = scene;
+
+    const cam = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
+    cam.position.set(1.5, 1.5, 2.7);
+    this.cam = cam;
+
+    this.buildRoom(THREE, scene);
+
+    const main = window.buildSoleBox(THREE, { tiers: 12, cols: 4 });
+    this.m = main;
+    scene.add(main.group);
+    this.dims = main.dims;
+    main.group.position.z = 0;
+
+    const proto = window.buildSoleBox(THREE, { tiers: 3, cols: 4, variant: 'proto' });
+    this.p = proto;
+    proto.group.position.set(1.62, 0.92, 0.35);
+    proto.group.rotation.y = -0.5;
+    proto.group.visible = false;
+    scene.add(proto.group);
+    // a workbench for the prototype
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.8),
+      new THREE.MeshStandardMaterial({ name: 'bench_top', color: 0x54463a, roughness: 0.72 }));
+    bench.name = 'workbench'; bench.position.set(1.62, 0.89, 0.35); bench.receiveShadow = true;
+    bench.visible = false; this.bench = bench; scene.add(bench);
+
+    // transit box
+    const tg = new THREE.Group(); tg.name = 'transit_box';
+    const D = this.dims;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(D.BL, D.BH - 0.02, D.BD), main.materials.box);
+    b.name = 'transit_box_body'; b.position.y = (D.BH - 0.02) / 2; b.castShadow = true; tg.add(b);
+    const l = new THREE.Mesh(new THREE.BoxGeometry(D.BL + 0.006, 0.022, D.BD + 0.006), main.materials.boxLid);
+    l.name = 'transit_box_lid'; l.position.y = D.BH - 0.025; tg.add(l);
+    tg.visible = false; scene.add(tg); this.transit = tg;
+
+    // shell fade bookkeeping
+    const seen = new Set();
+    this.shellMats = [];
+    main.parts.shell.forEach(mesh => {
+      if (!mesh || !mesh.material) return;
+      if (!seen.has(mesh.material.uuid)) { seen.add(mesh.material.uuid); this.shellMats.push(mesh.material); }
+    });
+    this.shellMats.forEach(mt => { mt.transparent = true; mt.opacity = 1; });
+
+    // inventory
+    this.inv = main.inventory;
+    this.occupied = this.inv.filter(r => r.occupied);
+    this.targetEmpty = this.inv.find(r => !r.occupied && r.tier >= 4 && r.tier <= 8) || this.inv.find(r => !r.occupied);
+    this.hero = this.occupied.find(r => r.owner === 'JOUDI' && r.model === 'RUNNING SHOES') || this.occupied[0];
+
+    const acc = new THREE.Color(this.props.accent || '#8fd0ef');
+    [main.materials.led, main.materials.ledWarm].forEach(mt => { mt.emissive.copy(acc); mt.color.copy(acc).lerp(new THREE.Color(0xffffff), 0.55); });
+    main.materials.glass.emissive.copy(acc).multiplyScalar(0.35);
+    const cap = this.props.occupancy == null ? 32 : this.props.occupancy;
+    main.inventory.filter(r => r.occupied).forEach((r, i) => {
+      if (i >= cap) {
+        r.occupied = false;
+        const b = main.parts.boxes[r.sid];
+        if (b) { b.visible = false; const lid = b.parent.getObjectByName('slot_' + r.sid + '_box_lid'); if (lid) lid.visible = false; }
+      }
+    });
+
+    this.st = { shell: 1, flap: 0, door: 0, rfid: 0, deg: 142, carY: D.PICK_Y, fork: 0, led: 0, explode: 0, cut: 0 };
+    this.orbit = { yaw: 0.52, pitch: 0.22, dist: 4.4, tgt: new THREE.Vector3(0, 1.2, 0) };
+    this.want = null;
+    this.pointer = new THREE.Vector2(-5, -5);
+    this.ray = new THREE.Raycaster();
+    this.boxMeshes = Object.values(main.parts.boxes);
+
+    const iL1 = new THREE.PointLight(0xd7e6f0, 0, 2.4); iL1.position.set(0.06, 0.75, 0.12); scene.add(iL1);
+    const iL2 = new THREE.PointLight(0xd7e6f0, 0, 2.4); iL2.position.set(0.06, 1.75, 0.12); scene.add(iL2);
+    const iL3 = new THREE.DirectionalLight(0xc9dcea, 0); iL3.position.set(2.2, 1.6, 2.6); scene.add(iL3);
+    this.interiorLights = [iL1, iL2, iL3];
+
+    window.__sb = { r: renderer, s: scene, c: cam, self: this,
+      snap: () => { renderer.render(scene, cam); return canvas.toDataURL(); } };
+    this.bindPointer(canvas);
+    this.resize();
+    this.setState({
+      ready: true,
+      focus: { sid: this.hero.sid, model: this.hero.model, owner: this.hero.owner },
+    });
+    this.loop();
+  }
+
+  buildRoom(THREE, scene) {
+    const m = (name, o) => Object.assign(new THREE.MeshStandardMaterial(o), { name });
+    const floorMat = m('floor_oak', { color: 0x17130f, roughness: 0.66, metalness: 0.04 });
+    const wallMat = m('wall_plaster', { color: 0x15181b, roughness: 0.95 });
+    const cabMat = m('cabinetry_graphite', { color: 0x1b1f22, roughness: 0.58, metalness: 0.08 });
+    const trimMat = m('cabinetry_reveal', { color: 0x101315, roughness: 0.85 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), floorMat);
+    floor.name = 'closet_floor'; floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    scene.add(floor);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(16, 6), wallMat);
+    back.name = 'closet_wall_back'; back.position.set(0, 3, -0.55); back.receiveShadow = true;
+    scene.add(back);
+
+    // flanking built-in cabinetry, flush with the unit face
+    for (const s of [-1, 1]) {
+      const run = new THREE.Group(); run.name = 'cabinetry_' + (s < 0 ? 'left' : 'right');
+      for (let i = 0; i < 3; i++) {
+        const w = 0.62;
+        const d = new THREE.Mesh(new THREE.BoxGeometry(w - 0.008, 2.36, 0.95), cabMat);
+        d.name = 'cabinet_door_' + i; d.castShadow = true; d.receiveShadow = true;
+        d.position.set(s * (0.485 + w * (i + 0.5)), 1.26, 0);
+        run.add(d);
+        const gap = new THREE.Mesh(new THREE.BoxGeometry(0.006, 2.36, 0.02), trimMat);
+        gap.position.set(s * (0.485 + w * i), 1.26, 0.468);
+        run.add(gap);
+        const pull = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.5, 0.014), m('cab_pull', { color: 0x6b7378, roughness: 0.4, metalness: 0.45 }));
+        pull.position.set(s * (0.485 + w * (i + 0.06)), 1.52, 0.472);
+        run.add(pull);
+      }
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.9), trimMat);
+      plinth.position.set(s * 1.44, 0.04, -0.02); run.add(plinth);
+      scene.add(run);
+    }
+    // ceiling + recessed cove lights
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), m('ceiling', { color: 0x101315, roughness: 0.95 }));
+    ceil.name = 'ceiling'; ceil.rotation.x = Math.PI / 2; ceil.position.y = 2.62; scene.add(ceil);
+    for (const z of [0.42, -0.3]) {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 0.035),
+        m('cove_light', { color: 0x8e9aa2, emissive: 0x7f97a6, emissiveIntensity: 0.3, roughness: 1 }));
+      strip.rotation.x = Math.PI / 2; strip.position.set(0, 2.6, z); scene.add(strip);
+    }
+
+    scene.add(new THREE.HemisphereLight(0x8fa8b8, 0x141110, 0.16));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.06));
+    const key = new THREE.DirectionalLight(0xf3f6f8, 0.72);
+    key.position.set(2.6, 4.2, 3.4); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    const c = key.shadow.camera; c.left = -3.2; c.right = 3.2; c.top = 4; c.bottom = -0.6; c.far = 14;
+    key.shadow.bias = -0.0012;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0x9fc2d8, 0.2);
+    fill.position.set(-3.4, 2.2, 2.2); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xbcd4e2, 0.16);
+    rim.position.set(-1.2, 1.6, -3.4); scene.add(rim);
+    const wash = new THREE.PointLight(0xd8e6ee, 0.35, 4.5);
+    wash.position.set(0, 2.2, 1.1); scene.add(wash);
+  }
+
+  bindPointer(canvas) {
+    const dragStart = (x, y) => { this.drag = { x, y, yaw: this.orbit.yaw, pitch: this.orbit.pitch }; };
+    const dragMove = (x, y) => {
+      if (!this.drag || !this.manual()) return;
+      this.want = null;
+      this.orbit.yaw = this.drag.yaw + (x - this.drag.x) * 0.006;
+      this.orbit.pitch = clamp(this.drag.pitch + (y - this.drag.y) * 0.004, -0.25, 0.85);
+    };
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); dragStart(e.clientX, e.clientY); });
+    canvas.addEventListener('pointermove', e => {
+      const r = canvas.getBoundingClientRect();
+      this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      this.pointerPx = { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (e.buttons) dragMove(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('pointerup', () => { this.drag = null; });
+    canvas.addEventListener('pointerleave', () => { this.drag = null; this.pointer.set(-5, -5); });
+    canvas.addEventListener('wheel', e => {
+      if (!this.manual()) return;
+      this.orbit.dist = clamp(this.orbit.dist + e.deltaY * 0.0022, 1.4, 8);
+    }, { passive: true });
+  }
+
+  resize() {
+    if (!this.renderer) return;
+    const el = this.stageRef.current;
+    const w = el ? el.clientWidth : this.vw();
+    const h = el ? el.clientHeight : this.vh();
+    this.mobile = this.vw() < 820;
+    this.renderer.setSize(w, h, false);
+    this.cam.aspect = w / Math.max(1, h);
+    this.cam.fov = this.mobile ? 46 : 38;
+    this.cam.updateProjectionMatrix();
+  }
+
+  // ─────────────────────────────── scroll → sections
+  sections() {
+    if (this._secs && this._secsW === this.vw() && performance.now() - this._secsT < 900) return this._secs;
+    const root = this.stageRef.current && this.stageRef.current.parentNode;
+    const list = root ? Array.from(root.querySelectorAll('section')) : [];
+    this._secs = list.map(s => ({ top: s.offsetTop, h: s.offsetHeight, id: s.id }));
+    this._secsW = this.vw(); this._secsT = performance.now();
+    return this._secs;
+  }
+
+  manual() { return this.zone === 'explore' || this.zone === 'app' || this.zone === 'proto' || this.zone === 'close'; }
+
+  storyP() {
+    const s = this.sections();
+    if (s.length < 5) return 0;
+    const end = s[4].top + s[4].h;
+    const y = this.scrollY;
+    return clamp(y / Math.max(1, end - this.vh() * 0.9), 0, 1);
+  }
+
+  zoneAt() {
+    const s = this.sections();
+    const mid = this.scrollY + this.vh() * 0.5;
+    let z = 'story';
+    s.forEach((sec, i) => {
+      if (mid >= sec.top && mid < sec.top + sec.h) {
+        z = sec.id || (i === 0 ? 'hero' : i === 1 ? 'problem' : i <= 4 ? 'story' : 'close');
+      }
+    });
+    return z;
+  }
+
+  // ─────────────────────────────── story
+  camKeys = [
+    [0.00, [2.55, 1.78, 4.75], [0, 1.20, 0]],
+    [0.11, [1.95, 1.62, 3.95], [0, 1.18, 0]],
+    [0.20, [1.20, 1.55, 2.60], [0, 1.34, 0.18]],
+    [0.26, [0.80, 1.50, 1.95], [0, 1.36, 0.26]],
+    // identify beats sit close on the touchscreen so its UI is readable
+    [0.34, [0.58, 1.76, 1.42], [0, 1.700, 0.30]],
+    [0.46, [0.46, 1.76, 1.26], [0, 1.715, 0.30]],
+    [0.53, [0.62, 1.74, 1.46], [0, 1.700, 0.30]],
+    [0.62, [1.90, 1.50, 3.30], [0, 1.15, 0]],
+    [0.74, [1.50, 1.26, 2.80], [0, 1.05, 0]],
+    [0.84, [1.85, 1.55, 3.45], [0, 1.16, 0]],
+    [1.00, [1.15, 1.22, 2.25], [0, 1.08, -0.03]],
+  ];
+
+  applyStory(p) {
+    const D = this.dims, st = this.st, T = window.THREE;
+    // camera
+    let i = 0;
+    while (i < this.camKeys.length - 2 && p > this.camKeys[i + 1][0]) i++;
+    const a = this.camKeys[i], b = this.camKeys[i + 1];
+    const k = ss(clamp((p - a[0]) / (b[0] - a[0]), 0, 1));
+    this.cam.position.set(mix(a[1][0], b[1][0], k) * (this.mobile ? 1.28 : 1), mix(a[1][1], b[1][1], k), mix(a[1][2], b[1][2], k) * (this.mobile ? 1.28 : 1));
+    this._look = this._look || new T.Vector3();
+    this._look.set(mix(a[2][0], b[2][0], k), mix(a[2][1], b[2][1], k), mix(a[2][2], b[2][2], k));
+    this.cam.lookAt(this._look);
+    this.orbit.tgt.copy(this._look);
+
+    // parts
+    st.flap = seg(p, 0.24, 0.30) - seg(p, 0.40, 0.46);
+    st.rfid = seg(p, 0.42, 0.47) * (1 - seg(p, 0.56, 0.62));
+    st.shell = 1 - (1 - this.cutMin()) * (seg(p, 0.47, 0.56) - seg(p, 0.78, 0.86) + seg(p, 0.88, 0.96));
+    st.led = seg(p, 0.48, 0.56) - seg(p, 0.79, 0.86) + seg(p, 0.88, 0.96);
+    st.door = 0;
+    st.explode = 0;
+
+    // carousel index → target empty slot
+    const tgtCol = this.targetEmpty ? this.targetEmpty.col : 0;
+    const from = 142, to = -tgtCol * 90 + 360;
+    st.deg = mix(from, to, seg(p, 0.58, 0.70));
+
+    // carriage: park → return level → target tier
+    const retY = D.RET_Y - 0.06;
+    const tierY = (this.targetEmpty ? this.targetEmpty.y : D.PICK_Y) - 0.02;
+    st.carY = mix(D.PICK_Y, retY, seg(p, 0.50, 0.57));
+    st.carY = mix(st.carY, tierY, seg(p, 0.62, 0.70));
+    st.fork = seg(p, 0.70, 0.75) - seg(p, 0.77, 0.81);
+
+    // transit box
+    const tb = this.transit;
+    tb.visible = p > 0.235 && p < 0.985;
+    const chuteZ = D.inner - 0.09, seat = 0.012;
+    if (p < 0.36) {
+      const q = seg(p, 0.245, 0.35);
+      tb.rotation.set(0, 0, 0);
+      tb.position.set(0, D.RET_Y - 0.05, mix(D.FZ + 0.30, chuteZ, q));
+      tb.scale.setScalar(1);
+    } else if (p < 0.545) {
+      tb.rotation.set(0, 0, 0);
+      tb.position.set(0, D.RET_Y - 0.05, chuteZ);
+    } else if (p < 0.71) {
+      // riding the carriage
+      const q = seg(p, 0.545, 0.60);
+      tb.rotation.set(0, 0, 0);
+      tb.position.set(0, mix(D.RET_Y - 0.05, st.carY + seat, q), mix(chuteZ, D.CARZ - 0.09, q));
+      if (p > 0.60) tb.position.set(0, st.carY + seat, D.CARZ - 0.09);
+    } else {
+      // transfer onto the shelf, then live in slot space
+      const q = seg(p, 0.71, 0.79);
+      const wp = this.slotSeat(this.targetEmpty);
+      tb.position.lerpVectors(new T.Vector3(0, st.carY + seat, D.CARZ - 0.09), wp.pos, q);
+      tb.quaternion.slerp(wp.quat, q);
+      if (q >= 1) { tb.position.copy(wp.pos); tb.quaternion.copy(wp.quat); }
+    }
+    this.hudFor(p);
+    this.screenFromStory(p);
+  }
+
+  slotSeat(rec) {
+    const T = window.THREE, D = this.dims;
+    const arm = this.m.parts.carousel.getObjectByName('slot_' + rec.sid);
+    this.m.parts.carousel.updateMatrixWorld(true);
+    const pos = arm.localToWorld(new T.Vector3(0, rec.y + 0.006, D.R_C));
+    const quat = new T.Quaternion();
+    arm.getWorldQuaternion(quat);
+    return { pos, quat };
+  }
+
+  hudFor(p) {
+    const t = this.targetEmpty ? this.targetEmpty.sid : '—';
+    let h;
+    if (p < 0.2) h = ['SB-01 / HOME STORAGE SYSTEM', 'CLOSED · FLUSH MOUNT', 'DOORS SECURED', 'READY'];
+    else if (p < 0.4) h = ['RETURN — FLAP OPEN', 'CAVITY 160 MM DEEP', 'AWAITING BOX', 'RETURN ACTIVE'];
+    else if (p < 0.47) h = ['RFID — READING', 'TAG ISO 15693', 'OWNER JOUDI · RUNNING SHOES', 'VERIFIED'];
+    else if (p < 0.58) h = ['CUTAWAY — INTERIOR', 'CARRIAGE LANE 60 MM', 'INTERIOR LEDS ON', 'SCANNING SLOTS'];
+    else if (p < 0.70) h = ['CAROUSEL — INDEXING', 'TARGET SLOT ' + t, 'SIDE GAP 43 MM · HEAD 28 MM', 'ROTATING'];
+    else if (p < 0.80) h = ['TRANSFER — FORK OUT', 'SLOT ' + t + ' EMPTY → OCCUPIED', 'BACKSTOP CONTACT', 'STORING'];
+    else h = ['SLOT ' + t + ' — LOGGED', 'PANEL FLUSH · LEDS OFF', 'ONE TAP TO RETRIEVE', 'IDLE'];
+    const cur = this.state.hud;
+    if (cur.title !== h[0] || cur.st !== h[3] || cur.l2 !== h[2]) {
+      this.setState({ hud: { title: h[0], l1: h[1], l2: h[2], st: h[3], deg: cur.deg } });
+    }
+  }
+
+  // ─────────────────────────────── manual / sequences
+  applyManual(dt) {
+    const T = window.THREE, st = this.st, o = this.orbit;
+    if (this.want) {
+      o.yaw += (this.want.yaw - o.yaw) * Math.min(1, dt * 2.6);
+      o.pitch += (this.want.pitch - o.pitch) * Math.min(1, dt * 2.6);
+      o.dist += (this.want.dist - o.dist) * Math.min(1, dt * 2.6);
+      o.tgt.lerp(this.want.tgt, Math.min(1, dt * 2.6));
+    }
+    if (this.spin) o.yaw += dt * 0.22;
+    const d = o.dist * (this.mobile ? 1.24 : 1);
+    this.cam.position.set(
+      o.tgt.x + Math.sin(o.yaw) * Math.cos(o.pitch) * d,
+      o.tgt.y + Math.sin(o.pitch) * d,
+      o.tgt.z + Math.cos(o.yaw) * Math.cos(o.pitch) * d);
+    this.cam.lookAt(o.tgt);
+
+    const cut = this.state.mode === 'cutaway' || this.state.mode === 'explode' || this.zone === 'app';
+    st.shell += ((cut ? this.cutMin() : 1) - st.shell) * Math.min(1, dt * 3);
+    st.led += ((cut ? 1 : 0.15) - st.led) * Math.min(1, dt * 3);
+    const ex = this.state.mode === 'explode' ? 1 : 0;
+    st.explode += (ex - st.explode) * Math.min(1, dt * 2.4);
+    if (this.seq) this.stepSeq(dt); else if (this.zone !== 'app') { st.door += (0 - st.door) * Math.min(1, dt * 3); }
+    this.screenFromManual();
+  }
+
+  runSeq(steps) { this.seq = { steps, i: 0, t: 0 }; }
+
+  stepSeq(dt) {
+    const s = this.seq;
+    if (!s) return;
+    const cur = s.steps[s.i];
+    if (!cur) { this.seq = null; return; }
+    s.t += dt;
+    const k = clamp(s.t / cur.dur, 0, 1);
+    cur.fn(ss(k), k);
+    if (k >= 1) { s.i++; s.t = 0; if (cur.done) cur.done(); }
+  }
+
+  retrieveSeq(rec) {
+    const D = this.dims, st = this.st, T = window.THREE;
+    const box = this.m.parts.boxes[rec.sid];
+    const startDeg = st.deg, endDeg = -rec.col * 90 + 360 * Math.round((startDeg + rec.col * 90) / 360);
+    const startY = st.carY;
+    const tierY = rec.y - 0.02;
+    const seat = 0.012;
+    const tb = this.transit;
+    const log = (m, phase) => this.setState({ appLog: m, phase: phase || this.state.phase });
+    this.want = { yaw: 0.3, pitch: 0.16, dist: 3.4, tgt: new T.Vector3(0, 1.05, 0) };
+    this.runSeq([
+      { dur: 0.9, fn: k => { if (box) box.material = this.pickHi(k); }, done: () => log('SLOT ' + rec.sid + ' LOCATED · RFID VERIFIED') },
+      { dur: 1.7, fn: k => { st.deg = mix(startDeg, endDeg + 360, k); }, done: () => log('CAROUSEL AT ' + rec.sid + ' · INDEX COMPLETE') },
+      { dur: 1.2, fn: k => { st.carY = mix(startY, tierY, k); }, done: () => log('CARRIAGE AT TIER ' + (rec.tier + 1)) },
+      { dur: 0.9, fn: k => {
+          st.fork = k;
+          const wp = this.slotSeat(rec);
+          tb.visible = true;
+          if (box) box.visible = false;
+          tb.position.lerpVectors(wp.pos, new T.Vector3(0, st.carY + seat, D.CARZ - 0.09), k);
+          tb.quaternion.slerp(new T.Quaternion(), k);
+        }, done: () => log('BOX ON CARRIAGE') },
+      { dur: 0.5, fn: k => { st.fork = 1 - k; tb.position.set(0, st.carY + seat, D.CARZ - 0.09); } },
+      { dur: 1.3, fn: k => { st.carY = mix(tierY, D.PICK_Y - 0.05, k); tb.position.set(0, st.carY + seat, D.CARZ - 0.09); }, done: () => log('CARRIAGE AT PICKUP') },
+      { dur: 0.8, fn: k => { st.door = k; }, done: () => log('PICKUP DOOR OPEN') },
+      { dur: 0.8, fn: k => { tb.position.set(0, st.carY + seat - 0.02 * k, mix(D.CARZ - 0.09, D.FZ + 0.09, k)); },
+        done: () => { this.setState({ appLog: 'READY FOR PICKUP · SLOT ' + rec.sid + ' NOW EMPTY', phase: 'presented' }); } },
+    ]);
+  }
+
+  pickHi(k) {
+    if (!this._hiMat) {
+      const T = window.THREE;
+      this._hiMat = new T.MeshStandardMaterial({ name: 'box_highlight', color: 0xd9d3c4, emissive: 0x5f9dbd, emissiveIntensity: 0.9, roughness: 0.8 });
+    }
+    this._hiMat.emissiveIntensity = 0.35 + 0.8 * k;
+    return this._hiMat;
+  }
+
+  takeSeq() {
+    const st = this.st, tb = this.transit;
+    const rec = this.state.sel;
+    this.runSeq([
+      { dur: 0.6, fn: k => { tb.visible = k < 0.9; tb.scale.setScalar(1 - k * 0.35); } },
+      { dur: 0.7, fn: k => { st.door = 1 - k; tb.visible = false; tb.scale.setScalar(1); },
+        done: () => {
+          if (rec) {
+            const b = this.m.parts.boxes[rec.sid];
+            if (b) { b.visible = true; b.material = this.m.materials.box; }
+          }
+          this.setState({ appLog: 'PAIR COLLECTED · DOOR SECURED', phase: 'idle' });
+        } },
+    ]);
+  }
+
+
+  // ── embedded touchscreen UI ────────────────────────────────────────────
+  acc() { return this.props.accent || '#8fd0ef'; }
+
+  setScreen(key, d) {
+    d = d || {};
+    const sig = key + '|' + JSON.stringify(d);
+    if (sig === this._scrSig) return;
+    this._scrSig = sig;
+    this.setState({ scr: { key, d } });
+  }
+
+  screenFromStory(p) {
+    const t = this.targetEmpty ? this.targetEmpty.sid : '027';
+    const q = (v) => Math.round(v * 10) / 10;
+    if (p < 0.235) this.setScreen('idle', { free: 48 - (this.occupied ? this.occupied.length : 32) });
+    else if (p < 0.40) this.setScreen('reading', { k: q(seg(p, 0.245, 0.40)) });
+    else if (p < 0.475) this.setScreen('whose', { pick: p > 0.45 ? 'JOUDI' : null });
+    else if (p < 0.55) this.setScreen('naming', { owner: 'JOUDI', name: 'Running shoes' });
+    else if (p < 0.70) this.setScreen('finding', { k: q(seg(p, 0.55, 0.68)), found: p > 0.62, slot: t, deg: Math.round(this.st.deg), owner: 'JOUDI', name: 'Running shoes' });
+    else if (p < 0.82) this.setScreen('storing', { k: q(seg(p, 0.70, 0.82)), slot: t, owner: 'JOUDI' });
+    else this.setScreen('stored', { slot: t, owner: 'JOUDI', name: 'Running shoes' });
+  }
+
+  screenFromManual() {
+    const S = this.state, sel = S.sel;
+    if (S.phase === 'presented' && sel) this.setScreen('ready', { slot: sel.sid, owner: sel.owner, name: sel.model.toLowerCase() });
+    else if (this.seq && sel) this.setScreen('retrieving', { slot: sel.sid, name: sel.model.toLowerCase(), k: Math.round((this.seq.i / this.seq.steps.length) * 10) / 10 });
+    else this.setScreen('idle', { free: 48 - (this.occupied ? this.occupied.length : 32) });
+  }
+
+  // ─────────────────────────────── apply state to meshes
+  paint() {
+    const T = window.THREE, st = this.st, D = this.dims, P = this.m.parts;
+    if (P.returnFlap) P.returnFlap.rotation.x = st.flap * 1.15;
+    if (P.pickupDoor) P.pickupDoor.rotation.x = st.door * 1.45;
+    P.carousel.rotation.y = st.deg * Math.PI / 180;
+    P.carriage.position.y = st.carY;
+    P.fork.position.z = -st.fork * 0.14;
+    const op = clamp(st.shell, this.cutMin(), 1);
+    this.shellMats.forEach(mt => { mt.opacity = op; mt.depthWrite = op > 0.85; });
+    if (this._castOn !== (op > 0.6)) {
+      this._castOn = op > 0.6;
+      this.m.parts.shell.forEach(me => { if (me && me.isMesh) me.castShadow = this._castOn; });
+    }
+    if (this.interiorLights) {
+      this.interiorLights[0].intensity = st.led * 0.6;
+      this.interiorLights[1].intensity = st.led * 0.6;
+      this.interiorLights[2].intensity = st.led * 0.3;
+    }
+    P.interiorLED.forEach(l => { l.material.emissiveIntensity = st.led * 1.5; });
+    P.statusLED.forEach(l => { l.visible = true; });
+    if (P.rfid) P.rfid.material = st.rfid > 0.02 ? this.rfidMat(st.rfid) : this.m.materials.led;
+    if (P.returnLight) P.returnLight.material.emissiveIntensity = 0.5 + st.flap * 1.6;
+    if (P.pickupLight) P.pickupLight.material.emissiveIntensity = 0.4 + st.door * 1.8;
+    P.slotTags.forEach(s => { s.material.opacity = 0.12 + 0.72 * (1 - op); });
+    P.emptyTags.forEach(s => { s.material.opacity = 0.1 + 0.5 * (1 - op); });
+    if (this.m.parts.screenUI) this.m.parts.screenUI.mat.emissiveIntensity = this._scrSig && this._scrSig.indexOf('idle') === 0 ? 0.8 : 1.25;
+    if (this.m.parts.wordmark) this.m.parts.wordmark.material.opacity = 0.2 + 0.6 * op;
+    Object.values(P.groups).forEach(g => {
+      const h = g.userData.home, e = g.userData.explode;
+      g.position.set(h.x + e.x * st.explode, h.y + e.y * st.explode, h.z + e.z * st.explode);
+    });
+  }
+
+  cutMin() { const v = this.props.cutawayOpacity; return v == null ? 0.06 : v; }
+
+  rfidMat(k) {
+    if (!this._rf) {
+      const T = window.THREE;
+      this._rf = new T.MeshStandardMaterial({ name: 'rfid_active', color: 0xd6eefb, emissive: 0x8fd0ef, emissiveIntensity: 1, roughness: 0.4 });
+    }
+    this._rf.emissiveIntensity = 0.6 + 2.4 * k * (0.6 + 0.4 * Math.sin(performance.now() / 140));
+    return this._rf;
+  }
+
+  hover() {
+    const tip = this.tipRef.current;
+    if (!tip) return;
+    if (!this.manual() && this.zone !== 'story') { tip.style.opacity = 0; return; }
+    if (this.st.shell > 0.5 || this.pointer.x < -2 || !this.pointerPx) { tip.style.opacity = 0; return; }
+    this.ray.setFromCamera(this.pointer, this.cam);
+    const hit = this.ray.intersectObjects(this.boxMeshes.filter(b => b.visible), false)[0];
+    if (!hit) { tip.style.opacity = 0; return; }
+    const sid = hit.object.userData.slot;
+    const rec = this.inv.find(r => r.sid === sid);
+    if (!rec) { tip.style.opacity = 0; return; }
+    tip.textContent = 'SLOT ' + sid + ' · ' + rec.owner + ' · ' + rec.model;
+    tip.style.opacity = 1;
+    tip.style.transform = 'translate(' + this.pointerPx.x + 'px,' + (this.pointerPx.y - 18) + 'px) translate(-50%,-100%)';
+    if (this.state.focus.sid !== sid) this.setState({ focus: { sid, model: rec.model, owner: rec.owner } });
+  }
+
+  placeScreen() {
+    const T = window.THREE;
+    const el = this.scrElRef.current, camEl = this.scrCamRef.current, layer = this.scrLayerRef.current;
+    if (!el || !camEl || !layer) return;
+    const disp = this._disp || (this._disp = this.m.group.getObjectByName('touchscreen_display'));
+    if (!disp || !this.m.group.visible) { el.style.opacity = 0; return; }
+    disp.updateWorldMatrix(true, false);
+    const wp = new T.Vector3().setFromMatrixPosition(disp.matrixWorld);
+    const nrm = new T.Vector3(0, 0, 1).applyQuaternion(disp.getWorldQuaternion(new T.Quaternion()));
+    const toCam = this.cam.position.clone().sub(wp).normalize();
+    const face = nrm.dot(toCam);
+    if (face < 0.12) { el.style.opacity = 0; return; }
+    const ndc = wp.clone().project(this.cam);
+    if (ndc.z > 1 || Math.abs(ndc.x) > 1.3 || Math.abs(ndc.y) > 1.3) { el.style.opacity = 0; return; }
+    const h = layer.clientHeight, fovPx = this.cam.projectionMatrix.elements[5] * (h / 2);
+    layer.style.perspective = fovPx + 'px';
+    const eps = (v) => Math.abs(v) < 1e-10 ? 0 : v;
+    const ci = this.cam.matrixWorldInverse.elements;
+    camEl.style.transform = 'translateZ(' + fovPx + 'px) matrix3d(' +
+      [ci[0], -ci[1], ci[2], ci[3], ci[4], -ci[5], ci[6], ci[7], ci[8], -ci[9], ci[10], ci[11], ci[12], -ci[13], ci[14], ci[15]].map(eps).join(',') + ')';
+    const S = 0.300 / 320;
+    const m = this._m4 || (this._m4 = new T.Matrix4());
+    m.copy(disp.matrixWorld).scale(new T.Vector3(S, S, S));
+    const e = m.elements;
+    el.style.transform = 'translate(-50%,-50%) matrix3d(' +
+      [e[0], e[1], e[2], e[3], -e[4], -e[5], -e[6], -e[7], e[8], e[9], e[10], e[11], e[12], e[13], e[14], e[15]].map(eps).join(',') + ')';
+    el.style.opacity = Math.min(1, (face - 0.12) * 4);
+  }
+
+  placeHotspots() {
+    const T = window.THREE;
+    const show = this.zone === 'explore';
+    const el = this.stageRef.current;
+    if (!el) return;
+    const w = el.clientWidth, h = el.clientHeight;
+    this.HOTS.forEach(([label, key]) => {
+      const node = this.hotRefs[key] && this.hotRefs[key].current;
+      if (!node) return;
+      if (!show) { node.style.opacity = 0; node.style.pointerEvents = 'none'; return; }
+      const v = this.m.parts.hotspots[key].clone().project(this.cam);
+      const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+      node.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+      node.style.opacity = v.z < 1 ? 1 : 0;
+      node.style.pointerEvents = 'auto';
+    });
+  }
+
+  loop() {
+    if (!this.mounted) return;
+    this.raf = this.win().requestAnimationFrame(() => this.loop());
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - (this._t || now)) / 1000);
+    this._t = now;
+
+    this.scrollY = this.sy();
+    try {
+      const z = this.zoneAt();
+      if (z !== this.zone) this.enterZone(z);
+      if (this.manual()) this.applyManual(dt); else this.applyStory(this.storyP());
+      this.paint();
+      this.hover();
+      this.placeHotspots();
+      this.placeScreen();
+    } catch (e) {
+      this._err = (e && e.message) + ' @ ' + ((e && e.stack || '').split('\n')[1] || '');
+      if (!this._logged) { this._logged = true; console.error('SoleBox frame error', e); }
+    }
+
+    const deg = ((Math.round(this.st.deg) % 360) + 360) % 360;
+    if (deg !== this._deg) { this._deg = deg; this._degDirty = true; }
+    if (this._degDirty && now - (this._degT || 0) > 120) {
+      this._degDirty = false; this._degT = now;
+      this.setState({ hud: Object.assign({}, this.state.hud, { deg: deg + '°' }) });
+    }
+    this.renderer.render(this.scene, this.cam);
+  }
+
+  enterZone(z) {
+    const T = window.THREE, prev = this.zone;
+    this.zone = z;
+    const showProto = z === 'proto';
+    if (z !== 'story' && !this.seq && this.state.phase !== 'presented') this.transit.visible = false;
+    this.p.group.visible = showProto;
+    this.bench.visible = showProto;
+    this.m.group.visible = !showProto;
+    const opa = z === 'hero' ? 0.55 : 1;
+    if (this.state.hudOpacity !== opa) this.setState({ hudOpacity: opa });
+    if (this.state.hotspotOpacity !== (z === 'explore' ? 1 : 0)) this.setState({ hotspotOpacity: z === 'explore' ? 1 : 0 });
+    if (this.manual() && !this.manualSeeded(prev)) {
+      // seed orbit from the current story camera so the handover is invisible
+      const p = this.cam.position.clone().sub(this.orbit.tgt);
+      this.orbit.dist = p.length();
+      this.orbit.yaw = Math.atan2(p.x, p.z);
+      this.orbit.pitch = Math.asin(clamp(p.y / Math.max(0.001, p.length()), -1, 1));
+    }
+    if (z === 'explore') this.want = { yaw: 0.62, pitch: 0.2, dist: 4.3, tgt: new T.Vector3(0, 1.15, 0) };
+    if (z === 'app') this.want = { yaw: -0.42, pitch: 0.15, dist: 3.9, tgt: new T.Vector3(-0.35, 1.10, 0) };
+    if (z === 'proto') {
+      this.want = { yaw: 0.5, pitch: 0.18, dist: 2.5, tgt: new T.Vector3(1.62, 1.30, 0.35) };
+      this.p.parts.carousel.rotation.y += 0;
+    }
+    if (z === 'close') this.want = { yaw: 0.95, pitch: 0.24, dist: 5.6, tgt: new T.Vector3(0.35, 1.2, 0) };
+  }
+
+  manualSeeded(prev) { return prev === 'explore' || prev === 'app' || prev === 'proto' || prev === 'close'; }
+
+  // ─────────────────────────────── UI
+  focusHot(key) {
+    const T = window.THREE, v = this.m.parts.hotspots[key];
+    const poses = {
+      RETURN: [0.05, 0.16, 1.5], RFID: [0.18, 0.1, 1.2], CAROUSEL: [0.8, 0.12, 2.2],
+      MOTOR: [0.55, 0.4, 1.9], PICKUP: [-0.05, 0.05, 1.55], CONTROLLER: [0.65, -0.05, 1.8],
+    };
+    const q = poses[key] || [0.5, 0.2, 1.6];
+    this.want = { yaw: q[0], pitch: q[1], dist: q[2], tgt: v.clone() };
+    if (key === 'CAROUSEL' || key === 'CONTROLLER' || key === 'MOTOR') this.setState({ mode: 'cutaway' });
+    this.spin = false;
+  }
+
+  setMode(m) {
+    if (m === 'rotate') { this.spin = !this.spin; this.setState({ mode: this.spin ? 'rotate' : 'reset' }); return; }
+    if (m === 'reset') {
+      this.spin = false; this.want = { yaw: 0.62, pitch: 0.2, dist: 4.3, tgt: new window.THREE.Vector3(0, 1.15, 0) };
+      this.setState({ mode: 'reset' }); return;
+    }
+    this.setState({ mode: this.state.mode === m ? 'reset' : m });
+  }
+
+  renderVals() {
+    const S = this.state;
+    const inv = this.occupied || [];
+    const owners = ['MAYSA', 'ABED', 'JOUDI', 'HANIN', 'TAMMAM', 'MARWA', 'GHAZI'];
+    const family = owners.map(name => ({
+      name,
+      count: inv.filter(r => r.owner === name).length,
+      bg: S.owner === name ? 'rgba(143,208,239,.1)' : 'rgba(255,255,255,.03)',
+      bd: S.owner === name ? 'rgba(143,208,239,.5)' : 'rgba(160,180,190,.14)',
+      pick: () => this.setState({ owner: name, sel: null, tab: 'Retrieve', appLog: name + ' SELECTED · ' + inv.filter(r => r.owner === name).length + ' PAIRS' }),
+    }));
+    const shoes = (S.owner ? inv.filter(r => r.owner === S.owner) : []).map(r => ({
+      sid: r.sid, model: r.model,
+      bg: S.sel && S.sel.sid === r.sid ? 'rgba(143,208,239,.1)' : 'rgba(255,255,255,.03)',
+      bd: S.sel && S.sel.sid === r.sid ? 'rgba(143,208,239,.5)' : 'rgba(160,180,190,.14)',
+      pick: () => this.setState({ sel: r, appLog: 'SLOT ' + r.sid + ' SELECTED' }),
+    }));
+    const modes = [
+      ['ROTATE', 'rotate'], ['CUTAWAY', 'cutaway'], ['EXPLODE', 'explode'], ['RESET', 'reset'],
+    ].map(([label, id]) => ({
+      label,
+      bg: S.mode === id ? 'rgba(143,208,239,.12)' : 'rgba(18,22,24,.6)',
+      bd: S.mode === id ? 'rgba(143,208,239,.6)' : 'rgba(180,200,210,.22)',
+      fg: S.mode === id ? '#ffffff' : '#cfd6da',
+      pick: () => this.setMode(id),
+    }));
+    const hotspots = this.HOTS.map(([label, key]) => {
+      this.hotRefs[key] = this.hotRefs[key] || React.createRef();
+      return { label, ref: this.hotRefs[key], pick: () => this.focusHot(key) };
+    });
+    const tabs = ['Home', 'Return', 'Retrieve', 'Family', 'Inventory', 'Settings'].map(label => ({
+      label: label.toUpperCase(),
+      fg: S.tab === label ? '#8fd0ef' : '#5f6a71',
+      pick: () => this.setState({ tab: label }),
+    }));
+    const beats = this.BEATS.map(([step, title, body, spec], i) => {
+      const p = this.storyP ? 0 : 0;
+      return { step, title, body, spec, op: 1 };
+    });
+    const cl = this.dims ? this.dims.clearance : { swing: 734, side: 43, housing: 43 };
+    const showShoes = !!S.owner && !S.sel;
+    const sc = S.scr || { key: 'idle', d: {} };
+    const sd = sc.d || {};
+    const person = (name, on) => ({
+      name, hint: on ? 'SELECTED' : '',
+      bg: on ? 'rgba(143,208,239,.14)' : 'rgba(255,255,255,.045)',
+      bd: on ? '#8fd0ef' : 'rgba(200,220,235,.16)',
+      fg: on ? '#ffffff' : '#d5dce0',
+    });
+    const SCR = {
+      idle: { label: 'ALKAK FAMILY', title: 'System ready', l1: (sd.free || 16) + ' SLOTS FREE', l2: '48 TOTAL', size: '34px' },
+      reading: { label: 'RFID', title: 'Reading box…', bar: true, l1: 'ISO 15693', l2: '60 MM', size: '30px' },
+      whose: { label: 'NEW BOX · UNKNOWN TAG', aside: '+ ADD PERSON', title: 'Whose shoes are these?', people: true, size: '20px', l1: '', l2: '' },
+      naming: { label: (sd.owner || 'JOUDI') + ' — NAME THIS PAIR', title: 'Name this pair', field: sd.name || 'Running shoes', l1: 'SAVED TO INVENTORY', l2: '', size: '26px' },
+      finding: { label: (sd.owner || 'JOUDI') + ' · ' + (sd.name || 'Running shoes').toUpperCase(), title: sd.found ? 'Slot ' + sd.slot + ' found' : 'Finding an empty slot…', bar: true, l1: sd.found ? 'INDEXING' : 'SCANNING 48 SLOTS', l2: sd.found ? sd.deg + '°' : '', size: '28px' },
+      storing: { label: (sd.owner || 'JOUDI') + ' · SLOT ' + sd.slot, title: 'Storing…', bar: true, l1: 'CARRIAGE · FORK', l2: 'BACKSTOP', size: '30px' },
+      stored: { label: '✓ STORED', title: sd.name || 'Running shoes', l1: (sd.owner || 'JOUDI') + ' · SLOT ' + sd.slot, l2: 'READY', size: '28px' },
+      retrieving: { label: 'RETRIEVE · ' + (sd.owner || 'JOUDI'), title: 'Getting ' + (sd.name || 'running shoes'), bar: true, l1: 'ROTATING TO SLOT ' + sd.slot, l2: '', size: '26px' },
+      ready: { label: '✓ READY FOR PICKUP', title: sd.name || 'Running shoes', l1: (sd.owner || 'JOUDI') + ' · SLOT ' + sd.slot, l2: 'TAKE THE BOX', size: '28px' },
+    }[sc.key] || {};
+    return {
+      canvasRef: this.canvasRef, stageRef: this.stageRef, tipRef: this.tipRef,
+      hudTitle: S.hud.title, hudLine1: S.hud.l1, hudLine2: S.hud.l2, hudState: S.hud.st, hudDeg: S.hud.deg,
+      hudOcc: (this.occupied ? this.occupied.length : 32) + ' / ' + (this.inv ? this.inv.length : 48) + ' OCCUPIED',
+      scrLayerRef: this.scrLayerRef, scrCamRef: this.scrCamRef, scrElRef: this.scrElRef,
+      scrRight: sc.key === 'idle' ? 'SB-01' : 'SB-01 · ACTIVE',
+      scrLabel: SCR.label || 'SB-01', scrAside: SCR.aside || '', scrTitle: SCR.title || 'Ready',
+      scrTitleSize: SCR.size || '26px',
+      scrShowPeople: !!SCR.people, scrShowField: !!SCR.field, scrField: SCR.field || '',
+      scrShowBar: !!SCR.bar, scrBar: Math.round(100 * clamp(sd.k == null ? 0.4 : sd.k, 0.06, 1)) + '%',
+      scrLine1: SCR.l1 || '', scrLine2: SCR.l2 || '', scrFootDisplay: SCR.people ? 'none' : 'flex',
+      scrPeople: ['MAYSA', 'ABED', 'JOUDI', 'HANIN', 'TAMMAM', 'MARWA', 'GHAZI'].map(n => person(n.charAt(0) + n.slice(1).toLowerCase(), sd.pick === n)),
+      hudOpacity: this.props.showTelemetry === false ? 0 : S.hudOpacity, hotspotOpacity: S.hotspotOpacity,
+      focusSlot: S.focus.sid, focusModel: S.focus.model, focusOwner: S.focus.owner,
+      specSwing: cl.swing, specSide: cl.side, specHousing: cl.housing,
+      beats, hotspots, modes, tabs, family, shoes,
+      loop: ['RETURN', 'IDENTIFY', 'STORE', 'RETRIEVE'],
+      appHeading: S.sel ? 'Confirm' : S.owner ? S.owner.charAt(0) + S.owner.slice(1).toLowerCase() + "'s pairs" : 'Who is it for?',
+      showFamily: !S.owner, showShoes, showAction: !!S.sel,
+      sel: S.sel || { sid: '—', model: '—', owner: '—' },
+      appLog: S.appLog,
+      appStatus: S.phase === 'presented' ? 'READY FOR PICKUP' : 'SB-01 IDLE · 16 SLOTS FREE',
+      takeLabel: S.phase === 'presented' ? 'TAKE & CLOSE' : 'BACK',
+      doRetrieve: () => { if (S.sel) { this.setState({ phase: 'running', appLog: 'RETRIEVING SLOT ' + S.sel.sid }); this.retrieveSeq(S.sel); } },
+      doTake: () => { if (S.phase === 'presented') this.takeSeq(); else this.setState({ sel: null, owner: null, appLog: 'IDLE · AWAITING SELECTION' }); },
+    };
+  }
+}
+
+</script>
+</body>
+</html>
